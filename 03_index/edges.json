@@ -924,6 +924,18 @@
     "inferred": false
   },
   {
+    "from": "B-國外旅費-006",
+    "to": "B-國外旅費-008",
+    "relation": "cites",
+    "inferred": false
+  },
+  {
+    "from": "B-國外旅費-007",
+    "to": "B-國外旅費-008",
+    "relation": "cites",
+    "inferred": false
+  },
+  {
     "from": "B-國外旅費-007",
     "to": "B-國外旅費-006",
     "relation": "cites",
@@ -931,6 +943,24 @@
   },
   {
     "from": "B-國外旅費-007",
+    "to": "A-國外旅費-014",
+    "relation": "cites",
+    "inferred": false
+  },
+  {
+    "from": "B-國外旅費-008",
+    "to": "B-國外旅費-006",
+    "relation": "cites",
+    "inferred": false
+  },
+  {
+    "from": "B-國外旅費-008",
+    "to": "B-國外旅費-007",
+    "relation": "cites",
+    "inferred": false
+  },
+  {
+    "from": "B-國外旅費-008",
     "to": "A-國外旅費-014",
     "relation": "cites",
     "inferred": false

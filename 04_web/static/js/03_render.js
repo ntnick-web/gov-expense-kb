@@ -1734,7 +1734,7 @@ function renderCalc() {
 
   // 保險費資料 (B-國外旅費-006 一般險/申根險)
   const insurance = getRateTableNode('B-國外旅費-006');
-  const insSections = insurance?.rateTable?.sections?.filter(s => Array.isArray(s.rows) && s.rows.length).map(s => ({
+  const insSections = insurance?.rateTable?.sections?.filter(s => Array.isArray(s.rows) && s.rows.length && (s.title || '').includes('15足歲(含)以上')).map(s => ({
     key: (s.title || '').replace(/\s*15足歲.*$/, '').trim(),
     rows: s.rows,
   })) || [];
@@ -1785,7 +1785,7 @@ function renderCalc() {
 
     <div class="calc-card" id="calc-insurance">
       <h2><span class="calc-icon">🛡️</span>外交部保險費試算</h2>
-      <p class="calc-card-desc">外交部因公赴國外出差綜合保險表(115 年版,15 足歲含以上)。資料來源:B-國外-006</p>
+      <p class="calc-card-desc">外交部因公赴國外出差綜合保險表(116 年版,15 足歲含以上)。資料來源:B-國外-006</p>
       <div class="calc-row">
         <label>險種</label>
         <div class="calc-tabs" id="calc-ins-tabs">
@@ -1954,7 +1954,7 @@ function renderCalc() {
         <span class="calc-formula-total">NT$ ${found[1]}</span>
       </div>
       ${perDay !== null ? `<div class="calc-formula-aux">≈ NT$ ${perDay.toFixed(2)}/天(費率為原表查得,非按日線性計算)</div>` : ''}
-      <div class="calc-result-meta">外交部共同供應契約費率 (115 年版)</div>
+      <div class="calc-result-meta">外交部共同供應契約費率 (116 年版)</div>
       <a class="calc-jump" data-jump-card="B-國外旅費-006">📑 查看完整保險表 →</a>
     `;
   }
