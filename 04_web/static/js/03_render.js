@@ -1751,21 +1751,6 @@ function renderCalc() {
         </datalist>
       </div>
       <div class="calc-row calc-row-aux">
-        <label for="calc-living-days">出差天數(可選 · 用於計算總額)</label>
-        <input type="number" id="calc-living-days" min="1" max="365" placeholder="例如 7">
-      </div>
-      <div class="calc-row calc-row-aux">
-        <label for="calc-living-pct">供膳宿情形</label>
-        <div class="calc-tabs" id="calc-living-pct-tabs">
-          ${[
-            { v: 100, label: '100% 自理' },
-            { v: 80,  label: '80% 供膳' },
-            { v: 30,  label: '30% 供膳宿' },
-            { v: 10,  label: '10% 全包' },
-          ].map((o, i) => `<button class="calc-tab${i === 0 ? ' active' : ''}" data-pct="${o.v}" title="${o.label}">${o.v}%</button>`).join('')}
-        </div>
-      </div>
-      <div class="calc-row calc-row-aux">
         <label for="calc-living-rate">💱 換算匯率(USD → NTD,可調整;預設 30)</label>
         <input type="number" id="calc-living-rate" min="20" max="40" step="0.1" value="30" inputmode="decimal" style="max-width:120px">
       </div>
@@ -1805,14 +1790,14 @@ function renderCalc() {
   // ── 生活費互動 (日支 + 月支同步顯示, 含未列載城市 alias fallback) ──
   const $cityInput = document.getElementById('calc-city');
   const $livingResult = document.getElementById('calc-living-result');
-  const $livingDays = document.getElementById('calc-living-days');
-  const $livingPctTabs = document.querySelectorAll('#calc-living-pct-tabs .calc-tab');
-  let livingPct = 100;
-  $livingPctTabs.forEach(t => t.onclick = () => {
-    $livingPctTabs.forEach(x => x.classList.toggle('active', x === t));
-    livingPct = parseInt(t.dataset.pct, 10);
-    lookupLiving();
-  });
+  // 日支折算比例(皆依國外出差旅費報支要點第 9 點;膳食費早/中/晚 = 4%/8%/8%,見 C-國外旅費-090)
+  const LIVING_PCTS = [
+    { v: 100, note: '全額' },
+    { v: 92,  note: '供一餐(午餐或晚餐,扣 8%)' },
+    { v: 84,  note: '供兩餐(午餐及晚餐,扣 16%)' },
+    { v: 80,  note: '供三餐(扣 20%)' },
+    { v: 30,  note: '住宿免費宿舍、過境旅館或在搭乘之交通工具歇夜,或返國當日' },
+  ];
   function lookupLiving() {
     const qRaw = ($cityInput.value || '').trim();
     const q = qRaw.toLowerCase();
@@ -1851,37 +1836,30 @@ function renderCalc() {
       <div style="margin-bottom:8px;padding:8px 12px;background:var(--pastel-sky);border:1px solid var(--ink-sky);border-left:3px solid var(--ink-sky);border-radius:6px;font-size:12.5px;color:var(--ink-sky)">
         💡 推測「<strong>${qRaw}</strong>」${fallbackNote},自動取「其他」費率
       </div>` : '';
-    // 計算總額(若使用者輸入了天數)
-    const daysVal = parseInt($livingDays?.value, 10);
-    const hasDays = Number.isFinite(daysVal) && daysVal > 0;
     // 匯率(預設 30,使用者可調整)— 僅 USD 適用
     const $rateInput = document.getElementById('calc-living-rate');
     const rawRate = parseFloat($rateInput?.value);
     const rate = Number.isFinite(rawRate) && rawRate > 0 ? rawRate : 30;
     const isUSD = /美元|USD/i.test(partial.unit);
-    let formulaHtml = '';
-    if (hasDays) {
-      const dailyEffective = parseFloat((dailyVal * livingPct / 100).toFixed(2));
-      const total = parseFloat((dailyEffective * daysVal).toFixed(2));
-      const pctNote = livingPct === 100 ? '' : ` × ${livingPct}%`;
-      const ntdLine = isUSD ? `
-        <div class="calc-formula-aux" style="margin-top:6px;display:flex;align-items:baseline;gap:6px;flex-wrap:wrap">
-          <span style="color:var(--ink-3);font-size:12px">≈</span>
-          <strong style="font-family:var(--font-mono);color:var(--ink-strawberry);font-size:16px">NT$ ${Math.round(total * rate).toLocaleString()}</strong>
-          <span style="color:var(--ink-3);font-size:11.5px">(匯率 ${rate}${rawRate === 30 || !Number.isFinite(rawRate) ? ' · 預設' : ''} · 僅供估算,實際以核銷時銀行匯率為準)</span>
-        </div>` : '';
-      formulaHtml = `
-        <div class="calc-formula">
-          <span class="calc-formula-eq">${partial.value} ${partial.unit}/日${pctNote} × ${daysVal} 天</span>
-          <span class="calc-formula-arrow">=</span>
-          <span class="calc-formula-total">${total.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})} ${partial.unit}</span>
-        </div>
-        ${ntdLine}`;
-    } else {
-      // 無天數 — 只顯示單日換算
-      const ntdHint = isUSD ? `<div class="calc-formula-aux" style="margin-top:4px;color:var(--ink-3);font-size:12px">💱 單日 ≈ <strong style="color:var(--ink-strawberry);font-family:var(--font-mono)">NT$ ${Math.round(dailyVal * rate).toLocaleString()}</strong>(匯率 ${rate})</div>` : '';
-      formulaHtml = `<div class="calc-formula calc-formula-hint">💡 輸入天數即可自動算總額</div>${ntdHint}`;
-    }
+    // 日支各比例金額表(依第 9 點;金額取至小數 2 位)
+    const fmt2 = n => n.toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+    const pctRows = LIVING_PCTS.map(p => {
+      const usd = Math.round(dailyVal * p.v) / 100;
+      return `<tr>
+        <td style="padding:5px 8px;font-weight:700;white-space:nowrap">${p.v}%</td>
+        <td style="padding:5px 8px;text-align:right;font-family:var(--font-mono);font-weight:700;color:var(--brand);white-space:nowrap">${fmt2(usd)}</td>
+        ${isUSD ? `<td style="padding:5px 8px;text-align:right;font-family:var(--font-mono);color:var(--ink-strawberry);white-space:nowrap">≈ NT$ ${Math.round(usd * rate).toLocaleString()}</td>` : ''}
+        <td style="padding:5px 8px;font-size:12px;color:var(--ink-2)">${p.note}</td>
+      </tr>`;
+    }).join('');
+    const formulaHtml = `
+      <div style="font-size:11px;color:var(--ink-3);font-weight:600;margin:8px 0 4px">日支各比例金額(${partial.unit}/日)</div>
+      <div style="overflow-x:auto">
+        <table style="width:100%;border-collapse:collapse;font-size:13px;background:var(--surface);border:1px solid var(--line);border-radius:6px">
+          <tbody>${pctRows}</tbody>
+        </table>
+      </div>
+      <div class="calc-formula-aux" style="margin-top:6px;color:var(--ink-3);font-size:11.5px">比例依國外出差旅費報支要點第 9 點(早/中/晚餐分別以日支數額 4%/8%/8% 計算,見 C-國外旅費-090)${isUSD ? `;台幣以匯率 ${rate}${rawRate === 30 || !Number.isFinite(rawRate) ? '(預設)' : ''} 估算,實際以核銷時銀行匯率為準` : ''}</div>`;
     $livingResult.className = 'calc-result hit' + (isFallback ? ' is-fallback' : '');
     if (typeof track === 'function') track('rate_lookup', partial.city || partial.shortLabel, { sourceId: partial.sourceId, type: 'living' });
     $livingResult.innerHTML = `
@@ -1911,7 +1889,6 @@ function renderCalc() {
   }
   $cityInput.addEventListener('input', lookupLiving);
   $cityInput.addEventListener('change', lookupLiving);
-  if ($livingDays) $livingDays.addEventListener('input', lookupLiving);
   // 匯率變動即時重算(2026-05-XX 加,P1-8 台幣換算)
   const $livingRate = document.getElementById('calc-living-rate');
   if ($livingRate) $livingRate.addEventListener('input', lookupLiving);
