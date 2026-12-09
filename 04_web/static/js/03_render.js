@@ -1827,8 +1827,12 @@ function renderCalc() {
       $livingResult.innerHTML = `<div class="calc-result-label">查無「${qRaw}」</div><div style="font-size:12px">試試輸入英文(Tokyo)、中文(東京)、或國家名(日本)。本表收錄之 ~40 個未列載城市可自動 fallback 至該國「其他」費率。</div>`;
       return;
     }
-    const dailyVal = parseInt(String(partial.value).replace(/,/g, ''), 10);
-    const tier = monthlyTiers.length ? findMonthlyByDailyRate(dailyVal) : null;
+    // 分期間費率(如慕尼黑 "377 (11/01-08/31) / 492 (09/01-10/31)")拆成多段;一般城市只有一段
+    const segs = [...String(partial.value).matchAll(/([\d,]+)\s*\(([^)]*)\)/g)]
+      .map(m => ({ daily: parseInt(m[1].replace(/,/g, ''), 10), period: m[2].trim() }));
+    if (!segs.length) segs.push({ daily: parseInt(String(partial.value).replace(/,/g, ''), 10), period: '' });
+    segs.forEach(s => { s.tier = monthlyTiers.length ? findMonthlyByDailyRate(s.daily) : null; });
+    const multi = segs.length > 1 || segs[0].period;
     const fallbackNote = aliasInfo && aliasInfo.kind === 'neighbor'
       ? `比照鄰國<strong>${aliasInfo.country}</strong>(政府附註 §2)`
       : `屬<strong>${aliasInfo?.country}</strong>(未列載,政府附註 §1)`;
@@ -1841,25 +1845,25 @@ function renderCalc() {
     const rawRate = parseFloat($rateInput?.value);
     const rate = Number.isFinite(rawRate) && rawRate > 0 ? rawRate : 30;
     const isUSD = /美元|USD/i.test(partial.unit);
-    // 日支各比例金額表(依第 9 點;金額取至小數 2 位)
-    const fmt2 = n => n.toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 2 });
-    const pctRows = LIVING_PCTS.map(p => {
-      const usd = Math.round(dailyVal * p.v) / 100;
-      return `<tr>
-        <td style="padding:5px 8px;font-weight:700;white-space:nowrap">${p.v}%</td>
-        <td style="padding:5px 8px;text-align:right;font-family:var(--font-mono);font-weight:700;color:var(--brand);white-space:nowrap">${fmt2(usd)}</td>
-        ${isUSD ? `<td style="padding:5px 8px;text-align:right;font-family:var(--font-mono);color:var(--ink-strawberry);white-space:nowrap">≈ NT$ ${Math.round(usd * rate).toLocaleString()}</td>` : ''}
-        <td style="padding:5px 8px;font-size:12px;color:var(--ink-2)">${p.note}</td>
-      </tr>`;
-    }).join('');
-    const formulaHtml = `
-      <div style="font-size:11px;color:var(--ink-3);font-weight:600;margin:8px 0 4px">日支各比例金額(${partial.unit}/日)</div>
+    // 日支各比例金額表(依第 9 點);美元、台幣皆四捨五入至整數。
+    // 台幣以「日支 × 匯率 × 比例」原值四捨五入(與 ncku/report.js calcLivingFee 一致),1e4 防浮點誤差
+    const roundSafe = x => Math.round(Math.round(x * 1e4) / 1e4);
+    const pctTable = s => `
+      ${multi ? `<div style="font-size:12px;font-weight:700;color:var(--ink-2);margin:8px 0 3px">📅 ${s.period} · 日支 ${s.daily.toLocaleString()}</div>` : ''}
       <div style="overflow-x:auto">
         <table style="width:100%;border-collapse:collapse;font-size:13px;background:var(--surface);border:1px solid var(--line);border-radius:6px">
-          <tbody>${pctRows}</tbody>
+          <tbody>${LIVING_PCTS.map(p => `<tr>
+            <td style="padding:5px 8px;font-weight:700;white-space:nowrap">${p.v}%</td>
+            <td style="padding:5px 8px;text-align:right;font-family:var(--font-mono);font-weight:700;color:var(--brand);white-space:nowrap">${roundSafe(s.daily * p.v / 100).toLocaleString()}</td>
+            ${isUSD ? `<td style="padding:5px 8px;text-align:right;font-family:var(--font-mono);color:var(--ink-strawberry);white-space:nowrap">≈ NT$ ${roundSafe(s.daily * rate * p.v / 100).toLocaleString()}</td>` : ''}
+            <td style="padding:5px 8px;font-size:12px;color:var(--ink-2)">${p.note}</td>
+          </tr>`).join('')}</tbody>
         </table>
-      </div>
-      <div class="calc-formula-aux" style="margin-top:6px;color:var(--ink-3);font-size:11.5px">比例依國外出差旅費報支要點第 9 點(早/中/晚餐分別以日支數額 4%/8%/8% 計算,見 C-國外旅費-090)${isUSD ? `;台幣以匯率 ${rate}${rawRate === 30 || !Number.isFinite(rawRate) ? '(預設)' : ''} 估算,實際以核銷時銀行匯率為準` : ''}</div>`;
+      </div>`;
+    const formulaHtml = `
+      <div style="font-size:11px;color:var(--ink-3);font-weight:600;margin:8px 0 4px">日支各比例金額(${partial.unit}/日${multi ? ',依期間分列' : ''})</div>
+      ${segs.map(pctTable).join('')}
+      <div class="calc-formula-aux" style="margin-top:6px;color:var(--ink-3);font-size:11.5px">比例依國外出差旅費報支要點第 9 點(早/中/晚餐分別以日支數額 4%/8%/8% 計算,見 C-國外旅費-090);金額四捨五入至整數${isUSD ? `;台幣以匯率 ${rate}${rawRate === 30 || !Number.isFinite(rawRate) ? '(預設)' : ''} 估算,實際以核銷時銀行匯率為準` : ''}</div>`;
     $livingResult.className = 'calc-result hit' + (isFallback ? ' is-fallback' : '');
     if (typeof track === 'function') track('rate_lookup', partial.city || partial.shortLabel, { sourceId: partial.sourceId, type: 'living' });
     $livingResult.innerHTML = `
@@ -1868,19 +1872,19 @@ function renderCalc() {
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:6px 0">
         <div style="padding:8px 10px;background:var(--surface);border:1px solid var(--brand-line);border-radius:6px">
           <div style="font-size:11px;color:var(--ink-3);font-weight:600;margin-bottom:2px">日支(短期 ≤15 日)</div>
-          <div style="font-size:20px;font-weight:700;color:var(--brand);font-family:var(--font-mono);line-height:1.2">${partial.value}</div>
+          ${segs.map(s => `<div style="font-size:20px;font-weight:700;color:var(--brand);font-family:var(--font-mono);line-height:1.2">${s.daily.toLocaleString()}${s.period ? `<span style="font-size:11px;font-weight:500;color:var(--ink-2);margin-left:6px">${s.period}</span>` : ''}</div>`).join('')}
           <div style="font-size:11px;color:var(--ink-2)">${partial.unit}/日</div>
           <a class="calc-jump" data-jump-card="${partial.sourceId}" style="font-size:11px;margin-top:4px;display:inline-block">📑 ${partial.sourceId}</a>
         </div>
-        <div style="padding:8px 10px;background:var(--surface);border:1px solid ${tier ? 'var(--brand-line)' : 'var(--line)'};border-radius:6px${tier ? '' : ';opacity:.55'}">
+        <div style="padding:8px 10px;background:var(--surface);border:1px solid var(--brand-line);border-radius:6px">
           <div style="font-size:11px;color:var(--ink-3);font-weight:600;margin-bottom:2px">月支(進修/實習 &gt;15 日)</div>
-          ${tier ? `
-            <div style="font-size:20px;font-weight:700;color:var(--brand);font-family:var(--font-mono);line-height:1.2">${tier.monthly.toLocaleString()}</div>
-            <div style="font-size:11px;color:var(--ink-2)">美元/月 · 級距 ${tier.range}</div>
-            <a class="calc-jump" data-jump-card="A-國外旅費-024" style="font-size:11px;margin-top:4px;display:inline-block">📑 A-國外-024</a>
+          ${segs.map(s => s.tier ? `
+            <div style="font-size:20px;font-weight:700;color:var(--brand);font-family:var(--font-mono);line-height:1.2">${s.tier.monthly.toLocaleString()}${s.period ? `<span style="font-size:11px;font-weight:500;color:var(--ink-2);margin-left:6px">${s.period}</span>` : ''}</div>
+            <div style="font-size:11px;color:var(--ink-2)">美元/月 · 級距 ${s.tier.range}</div>
           ` : `
-            <div style="font-size:13px;color:var(--ink-3);margin-top:6px">無對應級距</div>
-          `}
+            <div style="font-size:13px;color:var(--ink-3);margin-top:6px">無對應級距${s.period ? `(${s.period})` : ''}</div>
+          `).join('')}
+          <a class="calc-jump" data-jump-card="A-國外旅費-024" style="font-size:11px;margin-top:4px;display:inline-block">📑 A-國外-024</a>
         </div>
       </div>
       ${formulaHtml}
