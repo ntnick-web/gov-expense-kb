@@ -1846,7 +1846,7 @@ function renderCalc() {
     const rate = Number.isFinite(rawRate) && rawRate > 0 ? rawRate : 30;
     const isUSD = /美元|USD/i.test(partial.unit);
     // 日支各比例金額表(依第 9 點);美元、台幣皆四捨五入至整數。
-    // 台幣以「日支 × 匯率 × 比例」原值四捨五入(與 ncku/report.js calcLivingFee 一致),1e4 防浮點誤差
+    // 台幣以「四捨五入後的整數美元 × 匯率」再四捨五入(NICK 2026-12-09 指定),1e4 防浮點誤差
     const roundSafe = x => Math.round(Math.round(x * 1e4) / 1e4);
     const pctTable = s => `
       ${multi ? `<div style="font-size:12px;font-weight:700;color:var(--ink-2);margin:8px 0 3px">📅 ${s.period} · 日支 ${s.daily.toLocaleString()}</div>` : ''}
@@ -1855,7 +1855,7 @@ function renderCalc() {
           <tbody>${LIVING_PCTS.map(p => `<tr>
             <td style="padding:5px 8px;font-weight:700;white-space:nowrap">${p.v}%</td>
             <td style="padding:5px 8px;text-align:right;font-family:var(--font-mono);font-weight:700;color:var(--brand);white-space:nowrap">${roundSafe(s.daily * p.v / 100).toLocaleString()}</td>
-            ${isUSD ? `<td style="padding:5px 8px;text-align:right;font-family:var(--font-mono);color:var(--ink-strawberry);white-space:nowrap">≈ NT$ ${roundSafe(s.daily * rate * p.v / 100).toLocaleString()}</td>` : ''}
+            ${isUSD ? `<td style="padding:5px 8px;text-align:right;font-family:var(--font-mono);color:var(--ink-strawberry);white-space:nowrap">≈ NT$ ${roundSafe(roundSafe(s.daily * p.v / 100) * rate).toLocaleString()}</td>` : ''}
             <td style="padding:5px 8px;font-size:12px;color:var(--ink-2)">${p.note}</td>
           </tr>`).join('')}</tbody>
         </table>
