@@ -69,9 +69,9 @@ function calcLivingFee(usdRate,exchangeRate,{hasLodging,hasBreakfast,hasLunch,ha
     const basePct=hasLodging?30:100;
     const mealPct=(hasBreakfast?4:0)+(hasLunch?8:0)+(hasDinner?8:0);
     const finalPct=Math.max(0,basePct-mealPct);
-    // 先算美元並四捨五入至整數，再 × 匯率四捨五入（與主站試算表一致；1e4 防浮點誤差）
-    const usd=Math.round(Math.round(usdRate*finalPct/100*1e4)/1e4);
-    return Math.round(Math.round(usd*exchangeRate*1e4)/1e4);
+    // 先算 100% 台幣（日支×匯率，四捨五入），再 × 比例四捨五入（與主站試算表一致；1e4 防浮點誤差）
+    const ntd100=Math.round(Math.round(usdRate*exchangeRate*1e4)/1e4);
+    return Math.round(Math.round(ntd100*finalPct/100*1e4)/1e4);
 }
 function livingFeeNote(usdRate,exchangeRate,{hasLodging,hasBreakfast,hasLunch,hasDinner}) {
     if(!usdRate||!exchangeRate)return '';
@@ -79,8 +79,8 @@ function livingFeeNote(usdRate,exchangeRate,{hasLodging,hasBreakfast,hasLunch,ha
     const mealPct=(hasBreakfast?4:0)+(hasLunch?8:0)+(hasDinner?8:0);
     const finalPct=Math.max(0,basePct-mealPct);
     const factorStr=mealPct>0?`(${basePct}%-${mealPct}%)=${finalPct}%`:`${finalPct}%`;
-    const usd=Math.round(Math.round(usdRate*finalPct/100*1e4)/1e4);
-    return finalPct===100?`$${usdRate}×${exchangeRate}`:`$${usdRate}×${factorStr}≈$${usd}×${exchangeRate}`;
+    const ntd100=Math.round(Math.round(usdRate*exchangeRate*1e4)/1e4);
+    return finalPct===100?`$${usdRate}×${exchangeRate}`:`$${usdRate}×${exchangeRate}≈NT$${ntd100.toLocaleString()}×${factorStr}`;
 }
 function sumField(entries,field){return entries.reduce((s,e)=>s+parseCurrency(e[field]||0),0);}
 const EXPENSE_FIELDS=['airfare','ship','ground','living','handling','insurance','admin','gifts'];
