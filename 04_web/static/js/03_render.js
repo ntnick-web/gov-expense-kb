@@ -1763,7 +1763,7 @@ function renderCalc() {
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:4px 12px;font-size:12px">
             ${monthlyTiers.map(t => `<div style="display:flex;justify-content:space-between"><span>${t.range}</span><strong>${t.monthly?.toLocaleString() || ''}</strong></div>`).join('')}
           </div>
-          <div style="font-size:11px;color:var(--ink-3);margin-top:8px;line-height:1.6">補充:出國 1~15 日按日支表全額;16~30 日每日為日支表 1/20;31 日起按月支表;畸零日按月支表 1/30。供膳宿 3 折、供宿不供膳 4 折、供膳不供宿 9 折。</div>
+          <div style="font-size:11px;color:var(--ink-3);margin-top:8px;line-height:1.6">依 A-國外旅費-024 備註(派赴國外進修、研究、實習適用):出國 15 日以下部分按日支數額表全額,有供膳宿、供宿不供膳、供膳不供宿者分別按 1 折、3 折、8 折;逾 15 日部分,第 16~30 日每日按月支表數額 1/20,第 31 日起每月按月支表數額,未滿整月之畸零日每日按月支表數額 1/30,有供膳宿、供宿不供膳、供膳不供宿者分別按 3 折、4 折、9 折。供宿包括住宿免費宿舍、過境旅館、在搭乘之交通工具歇夜及返國當日。</div>
         </div>
       </details>
     </div>
