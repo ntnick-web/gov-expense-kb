@@ -1862,7 +1862,12 @@ function renderCalc() {
             <td style="padding:5px 8px;text-align:right;font-family:var(--font-mono);font-weight:700;color:var(--brand);white-space:nowrap">${roundSafe(s.daily * p.v / 100).toLocaleString()}</td>
             ${isUSD ? `<td style="padding:5px 8px;text-align:right;font-family:var(--font-mono);color:var(--ink-strawberry);white-space:nowrap">≈ NT$ ${roundSafe(roundSafe(s.daily * rate) * p.v / 100).toLocaleString()}</td>` : ''}
             <td style="padding:5px 8px;font-size:12px;color:var(--ink-2)">${p.note}</td>
-          </tr>`).join('')}</tbody>
+          </tr>`).join('')}${s.tier ? `<tr style="border-top:1px dashed var(--line-strong)">
+            <td style="padding:5px 8px;font-weight:700;white-space:nowrap">月支</td>
+            <td style="padding:5px 8px;text-align:right;font-family:var(--font-mono);font-weight:700;color:var(--brand);white-space:nowrap">${s.tier.monthly.toLocaleString()}</td>
+            ${isUSD ? `<td style="padding:5px 8px;text-align:right;font-family:var(--font-mono);color:var(--ink-strawberry);white-space:nowrap">≈ NT$ ${roundSafe(s.tier.monthly * rate).toLocaleString()}</td>` : ''}
+            <td style="padding:5px 8px;font-size:12px;color:var(--ink-2)">月支全額(美元/月,進修/研究/實習,級距 ${s.tier.range},A-國外旅費-024)</td>
+          </tr>` : ''}</tbody>
         </table>
       </div>`;
     const formulaHtml = `
