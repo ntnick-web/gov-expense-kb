@@ -5,7 +5,7 @@
 let compareList = [];
 
 /* ──────── 真實資料載入 (608 nodes / 105 scenarios from 03_index/) ──────── */
-const DATA_VERSION = '2026-12-09f';
+const DATA_VERSION = '2026-12-12a';
 let DATA = [];                 // 對外用的卡片資料 (mapped from nodes.json)
 let NODES_BY_ID = new Map();   // id → original node (含 file_path 等)
 let INCOMING_EDGES = new Map();// id → [from1, from2, ...] 反向引用
@@ -56,6 +56,7 @@ function buildCardTitleText(d, mode = 'short') {
 
 let CITY_ALIASES = {};  // 未列載城市 → 國家中文主名 (city_aliases.json)
 let COUNTRY_NEIGHBORS = {};  // 未列載國家 → 比照鄰國中文主名 (country_neighbors.json,2026-05-01 加)
+let TW_OFFDAYS = { years: [0, 0], set: new Set() };  // 政府行政機關放假日 (tw_offdays.json,試算表匯率日期用,2026-12-12 加)
 let SYNONYMS = [];       // [{canonical, aliases:[...]}, ...] (synonyms.json)
 let BASELINE_ATTACHMENTS = {};  // 情境共通標配憑證 (baseline_attachments.json) — 2026-05-01 加
 let FAQS = [];                  // 大家都在問 FAQ 卡 (faqs.json)
@@ -98,7 +99,7 @@ async function loadAllData() {
   }
   // 2026-05-01 (A1):auto 卡停用；整備中母題情境一併隱藏
   // W4.2: 情境載入分兩層 — index(輕量 44KB)優先，detail(426KB)背景載入
-  const [nodes, edges, scnIndex, aliases, neighbors, synonyms, baseline, faqsData] = await Promise.all([
+  const [nodes, edges, scnIndex, aliases, neighbors, synonyms, baseline, faqsData, offdays] = await Promise.all([
     nodesResp.json(),
     fetch(_BASE + 'data/edges.json' + v).then(r => r.ok ? r.json() : { edges: [] }).catch(() => ({ edges: [] })),
     (API ? fetch(scenariosUrl, apiFetchOpts) : fetch(scenariosIndexUrl)).then(r => r.ok ? r.json() : null).catch(() => null),
@@ -107,7 +108,9 @@ async function loadAllData() {
     fetch(_BASE + 'data/synonyms.json' + v).then(r => r.ok ? r.json() : { groups: [] }).catch(() => ({ groups: [] })),
     fetch(_BASE + 'data/baseline_attachments.json' + v).then(r => r.ok ? r.json() : { groups: {} }).catch(() => ({ groups: {} })),
     fetch(_BASE + 'data/faqs.json' + v).then(r => r.ok ? r.json() : []).catch(() => []),
+    fetch(_BASE + 'data/tw_offdays.json' + v).then(r => r.ok ? r.json() : null).catch(() => null),
   ]);
+  if (offdays) TW_OFFDAYS = { years: offdays.years || [0, 0], set: new Set(offdays.offdays || []) };
   BASELINE_ATTACHMENTS = baseline.groups || {};
   FAQS = Array.isArray(faqsData) ? faqsData : [];
   CITY_ALIASES = aliases.aliases || {};

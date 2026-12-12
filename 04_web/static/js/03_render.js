@@ -1751,6 +1751,11 @@ function renderCalc() {
         </datalist>
       </div>
       <div class="calc-row calc-row-aux">
+        <label for="calc-rate-date">📅 匯率日期(選擇後開啟臺灣銀行該日牌告頁,遇假日自動往前找公告日)</label>
+        <input type="date" id="calc-rate-date" max="${new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10)}" style="max-width:180px">
+        <div id="calc-rate-date-info" style="font-size:12px;color:var(--ink-2);margin-top:4px"></div>
+      </div>
+      <div class="calc-row calc-row-aux">
         <label for="calc-living-rate">💱 換算匯率(USD → NTD,可調整;預設 30)</label>
         <input type="number" id="calc-living-rate" min="20" max="40" step="0.1" value="30" inputmode="decimal" style="max-width:120px">
       </div>
@@ -1896,6 +1901,40 @@ function renderCalc() {
   // 匯率變動即時重算(2026-05-XX 加,P1-8 台幣換算)
   const $livingRate = document.getElementById('calc-living-rate');
   if ($livingRate) $livingRate.addEventListener('input', lookupLiving);
+
+  // ── 匯率日期 → 臺灣銀行牌告頁(2026-12-12 加)──
+  // 放假日依行政院人事行政總處辦公日曆表(tw_offdays.json);日曆未涵蓋年度僅排除週六日
+  const $rateDate = document.getElementById('calc-rate-date');
+  const $rateDateInfo = document.getElementById('calc-rate-date-info');
+  const ymd = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  function isOffday(d) {
+    const y = d.getFullYear();
+    if (y >= TW_OFFDAYS.years[0] && y <= TW_OFFDAYS.years[1]) return TW_OFFDAYS.set.has(ymd(d));
+    return d.getDay() === 0 || d.getDay() === 6;
+  }
+  function onRateDate() {
+    const v = $rateDate.value;
+    if (!v) { $rateDateInfo.innerHTML = ''; return; }
+    const [y, m, dd] = v.split('-').map(Number);
+    if (y < 2000) { $rateDateInfo.innerHTML = ''; return; }  // 手動輸入年份途中(0002→2026)不觸發
+    if (v > new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10)) {
+      $rateDateInfo.innerHTML = '<span style="color:var(--warn)">尚無未來日期之牌告匯率,請選擇今天或以前的日期</span>';
+      return;
+    }
+    const d = new Date(y, m - 1, dd);
+    let back = 0;
+    while (isOffday(d) && back < 30) { d.setDate(d.getDate() - 1); back++; }
+    const pub = ymd(d);
+    const todayTW = new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10);
+    const url = pub === todayTW ? 'https://rate.bot.com.tw/xrt?Lang=zh-TW' : `https://rate.bot.com.tw/xrt/all/${pub}`;
+    const covered = y >= TW_OFFDAYS.years[0] && y <= TW_OFFDAYS.years[1];
+    $rateDateInfo.innerHTML = `
+      ${back ? `${v} 為放假日,往前順推至公告日 <strong>${pub}</strong>。` : `公告日 <strong>${pub}</strong>。`}
+      <a href="${url}" target="_blank" rel="noopener" class="calc-jump" style="margin-left:4px">🏦 開啟臺灣銀行 ${pub} 牌告頁 →</a>
+      <div style="color:var(--ink-3);margin-top:2px">請自牌告頁查得美元匯率後填入下方匯率欄${covered ? '' : ';此年度未收錄政府辦公日曆,僅排除週六日'}</div>`;
+    window.open(url, '_blank', 'noopener');
+  }
+  if ($rateDate) $rateDate.addEventListener('change', onRateDate);
 
   // ── 保險費互動 ──
   const $tabs = document.querySelectorAll('#calc-ins-tabs .calc-tab');
